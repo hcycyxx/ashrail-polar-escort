@@ -1,7 +1,7 @@
 // Visual layer. All layout in 1920×1080 native units; pointer coordinates transform at entry.
 const dark='#07121b',panel='#0d1b25',muted='#a2b6bd',glow='#dceaf1',ochre='#ffb83f';
 function View(ctx,img,newCanvas){
- const C=ctx,A=img;let game;
+ let C=ctx;const A=img;let game;
  function rect(x,y,w,h,c){if(w<=0||h<=0)return;C.fillStyle=c;C.fillRect(x,y,w,h)}
  function ln(x,y,u,v,c,w=2){C.strokeStyle=c;C.lineWidth=w;C.beginPath();C.moveTo(x,y);C.lineTo(u,v);C.stroke()}
  function path(pts,c,s=null,w=1){
@@ -50,7 +50,7 @@ function View(ctx,img,newCanvas){
    let over=link(a,x,y,w,h),bg=primary?(over?'#ffdd89':ochre):(over?'#314859':'#11222feb'),fc=primary?dark:milk;
    edge(x,y,w,h,bg,primary?null:over?ice:'#617785',1.5,13);
    if(primary){rect(x+9,y+14,4,h-28,dark);for(let k=0;k<3;k++)path([x+w-52+k*11,y+h-28,x+w-44+k*11,y+h-28,x+w-51+k*11,y+h-14,x+w-59+k*11,y+h-14],'#22201366')}
-   if(badge){num(badge,x+24,y+h/2,19,primary?dark:muted);tex(v,x+w/2+12,y+h/2,fs,fc,true,'center',w-97)}
+   if(badge&&!game.touchUI){num(badge,x+24,y+h/2,19,primary?dark:muted);tex(v,x+w/2+12,y+h/2,fs,fc,true,'center',w-97)}
    else tex(v,x+w/2,y+h/2,fs,fc,true,'center',w-26)
  }
  function hex(x,y,r,c,s=null,w=2,off=PI/6){
@@ -80,8 +80,8 @@ function View(ctx,img,newCanvas){
  }
  const bits=[];let rg=randgen(71);for(let i=0;i<132;i++)bits.push([rg()*2192,rg()*1374,rg(),rg()])
  function dust(t,stage=0,front=false){
-    let h=[milk,sun,purple][stage],v=front?93:38;
-    for(let i=0;i<(front?59:132);i++){
+    let h=[milk,sun,purple,'#8ff4d9'][stage],v=front?93:38;
+    for(let i=0;i<(game?.meta?.calm?16:front?59:132);i++){
        let [u,y,k,q]=bits[i],px=(u-(v+k*123)*t+2048*1e4)%2048-64,py=(y+(stage?-1:1)*(12+q*48)*t+1250*1e4)%1250-85;
        let r=.8+k*2;
        if(front){ln(px,py,px+9+r*4,py+(stage?1:-1)*r,h+'6c',r*.61)}
@@ -110,7 +110,7 @@ function View(ctx,img,newCanvas){
    dust(t,j);let h=1-ease(game.q/.37);
    save(1510+h*60,588+sin(t*1.6)*4,-.073,1-.69*h);
    for(let i of [0,1]){disk(0,-88,493+i*24,null,'#fff5d55c',2,-.34+sin(t)*.077,PI*1.69);disk(0,-88,533,null,'#fff5d52e',7,3.42,4.98)}
-   pic('pilot'+j,0,71,1211,1384);restore();
+   pilotRig(game,j,0,71,1384);restore();
    let ax=1410+h*60;
    aura(ax+32,360,67,c,.43);fade(0,696,1920,384,'#08121c00','#060d15ee');
    fade(0,0,1140,1080,'#071421c9','#04132300',true);
@@ -118,8 +118,11 @@ function View(ctx,img,newCanvas){
    num('00'+(j+1)+'   /   '+b[1],1837,190,24,'#f2f7ed','right');
    title(101,274,t,1.11);
    save(92,431);rect(0,-1,75,4,ochre);tex('极  夜  护  航',103,0,38,milk);num('THE LAST CONVOY',397,4,19,muted);restore();
-   tex('带上最后一座移动城市，穿过机械潮。',91,533,29,'#d4dee0',false);
+   tex('零距飞行   /   12 连破吸晶，6 级觉醒专属主武器。',91,533,29,'#d4dee0',false);
    num('01   /   SELECT FRAME',94,641,17,muted);
+   const how=link('signals',736,380,278,98);edge(736,380,278,98,how?'#144039f2':'#06151be8',how?milk:green+'99',1.7,17);
+   emblem('wing',792,430,73,green);
+   tex('极轨远征',839,417,28,milk);tex('查看玩法   ›',841,450,19,green);
    for(let i=0;i<3;i++){
       let x=90+i*247,y=679,o=link('p'+i,x,y,232,105),sel=i===j,col=blaz[i][5];
       edge(x,y,232,105,sel?'#16333ee8':o?'#293d48ed':'#091621ce',sel?col:'#45565f',sel?2:1,12);
@@ -132,7 +135,7 @@ function View(ctx,img,newCanvas){
    button('cycle',m.mode?'险境航线  ⇄':'标准航线  ⇄',494,889,252,98,false,'',24);
    button('lab','整备工坊',765,889,223,98,false,'',24);button('map','操作手册',1006,889,223,98,false,'',24);
    save(1790,886);num(two(j+1)+'  /  03',34,-32,18,c,'right');tex(b[2],34,7,32,milk,true,'right');num('HP  '+(b[6]+12*m.lab[0])+'   /   SPD  '+b[7],34,52,18,muted,'right');restore();
-   ln(91,1027,1831,1027,'#8291a454',1);num('ASHRAIL  1.0     +     LOCAL  /  OFFLINE',91,1053,14,muted);
+   ln(91,1027,1831,1027,'#8291a454',1);num('ASHRAIL  1.4.0     +     LOCAL  /  OFFLINE',91,1053,14,muted);
    tex('护航 '+m.runs+' 次      抵达 '+m.wins+' 次      单局最高击破 '+m.best,1830,1052,17,muted,false,'right')
  }
  function bgMenu(h,s){
@@ -141,11 +144,21 @@ function View(ctx,img,newCanvas){
  }
  function help(){
    const m=game.page;
-   bgMenu(['驾驶手册','战斗识别','协议共鸣'][m],'FIELD MANUAL   /   '+two(m+1)+' — 03');
+   bgMenu(['驾驶手册','战斗识别','协议共鸣','失联支线','极轨远征'][m],'FIELD MANUAL   /   '+two(m+1)+' — 05');
    const rows=[
-    [['W A S D','移动机甲','方向键也能控制。移动端按住画面左侧拖动。'],['AUTO','自动攻击','机体锁定最近敌人，无需瞄准。蓝圈内可自愈并提高输出。'],['SPACE','矢量冲刺','向移动方向突进并短暂无敌。穿过敌群、避开红色落点。'],['E','共鸣爆发','击破与护航积攒能量。能量满时引爆冲击，清空敌弹。'],['ESC','战术暂停','暂停页可以查看本局构筑。按数字 1 / 2 / 3 选择升级。']],
-    [['征程','护送火种','守住列车和机体。穿过霜降港、熔沙盆地、静海深渊。'],['讯号','威胁临近','每段 70 秒后镇守者出现。击败它修复耐久并获得高阶协议。'],['晶体','战场回收','拾取经验晶体和十字维修包。限时信标可补充能量、列车和重铸。'],['红环','避开落点','红色为敌方预警；橙色落点是你的流火。冲刺可躲避伤害。'],['余烬','局外研究','结算后在工坊永久升级。险境：敌潮更强，余烬额外 48%。']],
-    [['环 刃','日冕王冠','回旋刃环达到 II 级后可选。追加逆向运行的外环轨道。'],['僚 机','蜂群号令','萤火僚机 II 级后可选。僚机数量增加，触发双脉冲。'],['冰 脉','冰封纪元','零度波纹 II 级后可选。全域冰冻普通机械潮。'],['电 弧','风暴之眼','电弧跃迁 II 级后可选。连锁距离和次数翻倍。'],['流 火','星火燎原','天降流火 II 级后可选。每次命中追加三次爆破。']]
+    [[game.touchUI?'拖动':'W A S D','机甲飞行','方向键也能控制。移动端按住画面左侧拖动。'],['AUTO','自动攻击','自动锁敌，6 级觉醒专武。蓝圈内可自愈并提高输出。'],[game.touchUI?'冲刺':'SPACE','矢量冲刺','突进短暂无敌，接近敌弹自动折返，前 4 发每发回能 7%。'],[game.touchUI?'共鸣':'E','共鸣爆发','击破与护航积攒能量。能量满时引爆冲击，清空敌弹。'],[game.touchUI?'暂停':'ESC','战术暂停',game.touchUI?'点右上方暂停键查看构筑。点选卡牌升级。':'暂停页可以查看本局构筑。按数字 1 / 2 / 3 选择升级。']],
+    [['征程','护送火种','守住列车和机体。穿过霜降港、熔沙盆地、静海深渊。'],['讯号','威胁临近','主线每段 70 秒后首领出现，战胜后选轨并获得额外协议。'],['晶体','战场回收','拾取晶体与维修包。连破不断，每 12 次击破吸取周围晶体。'],['红环','避开落点','收缩红圈为威胁，可冲刺闪避。外扩橙弧是己方火力。'],['余烬','局外研究','结算后在工坊永久升级。险境：敌潮更强，余烬额外 48%。']],
+    [['环 刃','日冕王冠','回旋刃环达到 II 级后可选。追加逆向运行的外环轨道。'],['僚 机','蜂群号令','萤火僚机 II 级后可选。僚机数量增加，触发双脉冲。'],['冰 脉','冰封纪元','零度波纹 II 级后可选。全域冰冻普通机械潮。'],['电 弧','风暴之眼','电弧跃迁 II 级后可选。连锁距离和次数翻倍。'],['流 火','星火燎原','天降流火 II 级后可选。每次命中追加三次爆破。']],
+    [['1 / 2','选择岔路','前两站过关后，走主轨修复 22%，或只修复 6% 进入救援支线。'],
+     ['温 室','护送温室','跟随绿箭头，留在光圈内护送温室回车。离圈暂停，计时继续。'],
+     ['阵 列','双塔联机','依次点亮两座绿色信号塔。失联超时不算战败，可继续主线。'],
+     ['极 冠','隐藏终站','温室或阵列接应一次即可解锁。三站后可兑现胜利或再战一关。'],
+     ['绿 带','极光闸门','合拢时留在绿带会破甲；用共鸣消除闸门会失去本次破甲机会。']],
+    [[game.touchUI?'点选':'1 / 2 / 3','停站编组','出发前和下一站各加挂一节。可重复选同型；只在本局有效。'],
+     [game.touchUI?'回援':'Q','回援列车','点击「回援」或按 Q 回列车旁。冷却 8 秒；距离列车 30 米内不可用。'],
+     ['雷 达','勘测全图','白圈为机甲，金条为列车，红点为敌人。金色菱形为可回收物资。'],
+     ['物 资','远征补给','接近货箱可获得经验、共鸣、列车维修和重铸。每站四箱，只能领取一次。'],
+     ['列 车','移动航区','黄黑线是航区边缘。镜头跟随机甲，离车前留意核心耐久和敌情。']]
    ][m];
    rows.forEach(([k,t,d],i)=>{
      let y=343+111*i;edge(108,y,1692,95,'#11222ddd','#344953',1);
@@ -167,7 +180,7 @@ function View(ctx,img,newCanvas){
        tex(t,x+201,y+175,30,active?milk:muted,true,'center');
        tex(desc,x+201,y+224,21,active?glow:muted,false,'center',374)
     });
-    tex('护航 '+m.runs+' 次      成功抵达 '+m.wins+' 次      最高击破 '+m.best+'     /     每日航线按设备本地日期更新开局种子。',115,983,22,glow,false)
+    tex('护航 '+m.runs+' 次      成功抵达 '+m.wins+' 次      最高击破 '+m.best+'     /     累计接应 '+m.rescues+' 次      极冠通关 '+m.crowns+' 次      折返敌弹 '+m.parries+' 枚',115,983,24,glow,false)
  }
  function workshop(){
    const m=game.meta;bgMenu('整备工坊','BAY 09  /  PERMANENT UPGRADES');
@@ -181,12 +194,33 @@ function View(ctx,img,newCanvas){
    })
  }
  function settings(){
-   bgMenu('系统设置','SYSTEM  /  AUDIO + VIDEO');
-   let m=game.meta;
-   [[m.mute?'关闭':'开启','战斗音效与配乐','mute'],[m.shake?'开启':'关闭','镜头震动','shake'],['切换','全屏显示','full']].forEach(([s,t,a],i)=>{
-     const y=350+i*136;edge(112,y,1661,112,'#152535eb','#3b4c5a');
-     tex(t,170,y+57,32);button(a,s,1440,y+20,293,73,true)
+   bgMenu('系统设置','SYSTEM  /  DISPLAY & LOCAL SAVE');
+   const m=game.meta;
+   [[m.mute?'关闭':'开启','战斗音效与配乐','mute'],[m.shake?'开启':'关闭','镜头震动','shake'],[m.calm?'开启':'关闭','低刺激画面 · 减少闪光、震动与粒子','calm'],['切换','全屏显示','full']].forEach(([s,t,a],i)=>{
+     const y=324+i*117;edge(112,y,1661,101,'#152535eb','#3b4c5a');
+     tex(t,170,y+50,30);button(a,s,1440,y+12,293,76,true)
    });
-   tex('M  静音切换      F  全屏切换      ESC  返回',120,821,23,muted,false)
+   if(game.back==='home'){
+      button('export','导出存档',112,825,293,83);
+      button('import','导入存档',425,825,293,83);
+      if(game.hasBackup)button('recover','还原前一份',738,825,308,83);
+      tex('仅本地 JSON 文件 · 不含单局进度',1772,867,22,muted,false,'right')
+    }else tex('切换机库后可在此导入或导出存档。',123,856,24,muted,false);
+    tex('M  切换声音      F  切换全屏      ESC  返回',123,968,23,muted,false)
  }
-
+ function restoreCard(g){
+    bgMenu(g.fromBackup?'还原上次导入前的存档':'导入本地存档','LOCAL  /  RESTORE PROGRESS');
+    const x=110;
+    for(let j=0;j<2;j++){
+       let m=j?g.pending:g.meta,c=j?green:muted,u=x+j*866;
+       edge(u,355,813,371,'#10222ddd',c,2,21);
+       tex(j?'将切换到':'当前存档',u+42,416,31,c);
+       tex('抵达 '+m.wins+' 次  /  护航 '+m.runs+' 次',u+42,497,41,milk);
+       tex('余烬 '+m.token+'     最高击破 '+m.best,u+42,574,28,glow,false);
+       tex('整备等级    '+m.lab.join('   /   '),u+42,631,24,glow,false);
+       const prefs=[blaz[m.pilot][0],m.mode?'险境':'标准',m.daily?'每日':'自由',m.mute?'静音':'有声',m.calm?'低刺激':m.shake?'震动开':'震动关'];
+       tex(prefs.join('     /     '),u+42,682,22,c,true,'left',729)
+    }
+    tex('确认后替换进度与偏好，旧存档会在本地保留一份，方便还原。',115,763,28,glow,false);
+    button('back','取 消',113,865,271,95);button('importYes','确认替换',413,865,346,95,true)
+ }

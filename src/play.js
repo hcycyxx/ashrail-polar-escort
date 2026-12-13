@@ -1,36 +1,28 @@
 
  function march(g){
    const s=g.stage,t=g.t,u=regions[s],p=g.p,b=g.boost,pos=g.dist;
-   let a=-floor(pos*.075)%2400,j=-floor(pos)%2048;
+
    save();
-   if(g.shake>0&&g.meta.shake){C.translate(round(sin(t*161)*g.shake),round(cos(t*211)*g.shake*.7))}
-   rect(-40,-32,2000,1151,dark);
-   C.drawImage(A['sky'+s],a,0);C.drawImage(A['sky'+s],a+2400,0);
-   C.drawImage(A['deck'+s],j,187);C.drawImage(A['deck'+s],j+2048,187);
-   fade(-25,194,1970,103,'#07111b7e','#07111b00');
-   for(let i=0;i<6;i++){
-      let x=(311+422*i-floor(pos)%(422))-365;
-      let top=178+(i%2)*4;
-      path([x-13,top-29,x+19,top-29,x+27,top+22,x-20,top+22],'#12212b','#526272');
-      rect(x-11,top-23,28,10,s===2?purple:ochre);
-      aura(x+2,top-16,40,s===2?purple:sun,.35)
-   }
+   if(g.shake>0&&g.meta.shake&&!g.meta.calm){C.translate(round(sin(t*161)*g.shake),round(cos(t*211)*g.shake*.7))}
+   C.translate(960,540);C.scale(ZS,ZS);C.translate(-g.cam.x,-g.cam.y);
+   landscape(g);
    let dock=g.isDock(),r=g.zone(),col=g.core.hit>0?red:dock?ice:sky;
    el(960,617,r,r,col+(dock?'17':'0b'),col+(dock?'75':'39'),2);
    C.setLineDash([14,13]);C.lineDashOffset=-t*23;el(960,617,r-6,r-6,null,col+'7b',2);C.setLineDash([]);
    el(958,649,283,67,'#050e187a');el(963,642,263,50,'#061118d9');
-   for(let i=0;i<2;i++){
+   if(!g.cars.length)for(let i=0;i<2;i++){
       let y=599+43*i;
       aura(675,y,61,ice,.49);path([707,y-8,688,y-8,618+sin(t*49)*23,y,688,y+8,707,y+8],'#5bd8fc72');
       rect(649,y-2,54,4,milk)
    }
-   pic('ark',960,607+sin(t*15),504,169);
+   locomotive(g,960,607,1,false);
    aura(956,566,76,col,.408+.12*sin(t*6));disk(956,565,7,milk);
    if(g.core.hit>0){save(0,0,0,g.core.hit);el(968,616,261,80,red);restore()}
    for(let i=0;i<7;i++){
       let x=666+((137*i-t*544)%491+491)%491;
       ln(x,656+i%3*5,x+15+i*2,653+i%3*6,sun+'aa',1.5)
    }
+   trainCars(g);convoy(g);
    if(g.beacon){
       const {x,y,t:u}=g.beacon;
       aura(x,y,142,green,.6);disk(x,y,79,'#051b21b9',green+'65',2);disk(x,y,81,null,green,7,-PI/2,-PI/2+TAU*u/12.5);
@@ -39,14 +31,27 @@
    }
    for(let l of g.loots){
       const x=l.x,y=l.y-sin(t*4+l.x)*3;
-      if(x<0||x>1920||y<159||y>978)continue;
+      if(abs(x-g.cam.x)>1500||abs(y-g.cam.y)>869)continue;
       let c=l.v<0?green:l.v>1?purple:ice;
       aura(x,y,25,c,.68);
       if(l.v<0){hex(x,y,16,'#122c2a',green,2);rect(x-9,y-3,18,6,green);rect(x-3,y-9,6,18,green)}
       else{path([x,y-11,x+7,y,x,y+10,x-7,y],c);path([x,y-9,x+4,y,x,y+3],milk)}
    }
+   // Friendly impacts expand in four broken loops underneath all danger cues.
+   for(const a of g.zones){
+     if(a.harm)continue;
+     const k=clamp(a.t/a.d),h=a.vent?'#ffb452':coral;
+     for(let i=0;i<4;i++){
+       let u=i*PI/2+g.t*.68;
+       disk(a.x,a.y,a.r,null,h+'9a',3.5,u,u+1.01);
+       disk(a.x,a.y,a.r*(.18+k*.82),null,h+'bc',4,u,u+.92)
+     }
+     if(a.vent){aura(a.x,a.y,90*(1-k)+35,h,.68);disk(a.x,a.y,9+9*k,'#ffecbf')}
+     else{let y=a.y-(1-k)*680;aura(a.x,y,68,h,.92);ln(a.x-103*(1-k),y-114,a.x,y,milk,7)}
+   }
    for(let a of g.zones){
       let k=a.t/a.d,c=a.harm?red:coral;
+      if(!a.harm)continue;
       disk(a.x,a.y,a.r,c+'2f',c,2.5);
       disk(a.x,a.y,a.r*(1-k),null,c,3);
       for(let i=0;i<4;i++){
@@ -55,14 +60,13 @@
       if(a.harm){
         disk(a.x,a.y,16,c);tex('!',a.x,a.y,24,dark,true,'center');
         if(a.lock)tex('核心锁定',a.x,a.y+46,21,milk,true,'center')
-      }else{
-        let y=a.y-(1-k)*680;aura(a.x,y,68,c,.95);ln(a.x-103*(1-k),y-114,a.x,y,milk,7)
       }
    }
    const units=[...g.en].sort((a,b)=>a.y-b.y);
    for(let e of units){
+      if(e.type===8){crownBody(g,e);continue}
       let x=e.x,y=e.y,d=e.r*2.85,elite=e.type>=5;
-      if(x<-115||x>2035||y<134||y>1037){
+      if(abs(x-g.cam.x)>1640||abs(y-g.cam.y)>983){
         if(e.type<5)continue
       }
       let phase=e.spin+t*(elite?1.7:5.45);
@@ -77,7 +81,7 @@
          d*=1.18
       }
       let angle=elite?clamp((e.x-960)*.00064,-.41,.41)+sin(phase)*.05:e.a-PI/2+sin(phase*2)*.071;
-      pic('enemy'+e.type,x,y+6*sin(phase)-(elite?9:0),d,d,angle);
+      if(elite)warden(g,e,d,angle);else skitter(g,e,d,angle);
       if(e.ice>0)disk(x,y,e.r*1.18,'#5fccff4d',sky,1.7);
       if(e.flash>0){aura(x,y,e.r*1.56,milk,e.flash*9)}
       if(!elite&&e.hp<e.max*.86)bar(x-e.r*.66,y-e.r-5,e.r*1.32,4,e.hp/e.max,h)
@@ -92,7 +96,9 @@
       for(let [o,w] of [[l.c+'39',l.w*3.8],[l.c,l.w*1.5],['#ffffff',l.w*.58]]){C.strokeStyle=o;C.lineWidth=w;C.stroke()}
       restore()
    }
+   fireFX(g);
    for(let z of g.shots){
+      if(z.vector!=null){paintBolt(z);continue}
       const x=z.x,y=z.y,dx=cos(z.a),dy=sin(z.a);aura(x,y,24,z.c,.75);ln(x,y,x-dx*31,y-dy*31,z.c+'79',9);ln(x,y,x-dx*26,y-dy*26,milk,3)
    }
    const px=p.x,py=p.y+3*sin(t*7);
@@ -106,22 +112,23 @@
    }
    for(let q of g.bad){aura(q.x,q.y,32,red,.65);disk(q.x,q.y,q.size+2,red,dark,2);disk(q.x,q.y,q.size*.52,'#ffebd6')}
    for(let q of g.puffs){save(0,0,0,1-q.t/q.d);ln(q.x,q.y,q.x+.043*q.dx,q.y+.043*q.dy,q.h,q.size);restore()}
-   el(px,py+42,42,14,'#060e17b2');
+
    if(p.iv>0||g.charge>0){
       let c=g.charge>0?sun:ice;
       disk(px,py,65,c+'29',c,2);disk(px,py,71,null,c+'58',5)
    }
-   if(p.dash>0){ln(px,py,px-172*p.dx,py-172*p.dy,ice+'62',51);ln(px,py,px-137*p.dx,py-137*p.dy,milk+'9a',13)}
-   aura(px-p.dir*11,py+24,54,g.col,.81);
-   pic('unit'+g.id,px,py-4,139,139,p.dash>0?p.dir*.2:0,p.dir<0);
-   if(p.thrust>0)aura(px+26*p.dir,py+22,34,g.col,p.thrust*9);
-   path([px-11,py-85,px+11,py-85,px,py-75],milk);rect(px-40,py-71,80,10,dark);bar(px-38,py-69,76,6,p.hp/p.max,p.hp<p.max*.3?red:g.col,5);
+   hero(g);
+
+   const tagY=p.y-99-lift(g);
+   path([px-9,tagY-14,px+9,tagY-14,px,tagY-6],milk);rect(px-40,tagY-1,80,10,dark);bar(px-38,tagY+1,76,6,p.hp/p.max,p.hp<p.max*.3?red:g.col,5);
    for(let a of g.text){
       let y=a.y-a.t*65;save(0,0,0,min(1,2.6-a.t*3));tex(a.txt,a.x+1,y+2,a.size,dark,true,'center');tex(a.txt,a.x,y,a.size,a.c,true,'center');restore()
    }
+   restore();save();
+   if(g.stage===3)crownOverlay(g);
    dust(t,s,true);
-   if(g.flash>0){save(0,0,0,g.flash);rect(0,0,1920,1080,'#fff9dc');restore()}
-   if(g.hit>0){save(0,0,0,g.hit*1.8);fade(0,0,1920,211,red,'#ff334400');fade(0,906,1920,174,'#ff334400',red);restore()}
+   if(g.flash>0){save(0,0,0,g.flash*(g.meta.calm?.11:1));rect(0,0,1920,1080,'#fff9dc');restore()}
+   if(g.hit>0){save(0,0,0,g.hit*(g.meta.calm?.5:1.8));fade(0,0,1920,211,red,'#ff334400');fade(0,906,1920,174,'#ff334400',red);restore()}
    restore()
  }
  function status(g){
@@ -131,12 +138,22 @@
    tex(b[0],164,57,30);num('LV. '+two(g.level),301,58,24,ochre);
    num(ceil(p.hp)+' / '+p.max,479,58,20,milk,'right');
    bar(165,87,314,14,p.hp/p.max,p.hp<p.max*.3?red:g.col,10);
-   bar(165,115,311,6,g.xp/g.need,sun);
+   if(g.t<4.35&&g.xp>=g.need){
+     tex('同步 '+ceil(4.35-g.t)+'s',165,121,19,sun);
+     bar(253,117,226,7,g.t/4.35,sun)
+   }else bar(165,115,311,6,g.xp/g.need,sun);
    edge(652,24,616,92,'#06121ded','#344d5c',1.3,20);
-   num('0'+(s+1)+' / 03',682,57,23,r[3]);tex(r[0],682,87,21);
+   num(s===3?'04 / EX':'0'+(s+1)+' / 03',682,57,23,r[3]);tex(r[0],682,87,21);
    num(time(g.t),959,67,50,milk,'center');
-   tex(g.boss?'镇守者拦截':ceil(max(0,SPAN-g.s))+' 秒后接敌',1235,67,25,g.boss?red:glow,true,'right');
-   for(let i=0;i<3;i++)bar(665+i*199,114,193,6,i<s?1:i===s?g.s/SPAN:0,r[3]);
+   tex(g.boss?'镇守者拦截':ceil(max(0,g.span()-g.s))+' 秒后首领',1235,67,25,g.boss?red:glow,true,'right');
+   const stretch=s===3?4:3;
+   for(let i=0;i<stretch;i++)bar(665+i*(596/stretch),108,596/stretch-6,5,i<s?1:i===s?g.s/g.span():0,r[3]);
+   beaconPanel(g);chainReadout(g);
+   if(g.aid){
+      const left=g.aid===3?'温室 + 阵列':g.aid===1?'温室跟随':'阵列跟随';
+      edge(40,894,268,47,'#071623e8',green+'91',1,8);
+      tex(left,55,917,22,green,true);num('+'+g.trophies,295,918,22,sun,'right')
+   }
    edge(1447,27,296,86,'#0a1a25eb','#45606c');
    tex('击破',1481,71,23,muted);num(String(g.kills).padStart(4,'0'),1710,70,43,milk,'right');
    let hov=link('pause',1763,26,119,88);
@@ -161,27 +178,28 @@
      keys.forEach((key,i)=>{
        const x=511+i*gap,k=roll[key];emblem(k.icon,x,997,gap*.91,k.h);if(g.boost[key]>1)num(g.boost[key],x+gap*.27,1018,15,milk)
      })
-   }else tex('WASD 移动   /   自动攻击   /   靠近晶体升级',534,1000,22,glow,true);
+   }else tex((g.touchUI?'拖动飞行':'WASD 飞行')+'   /   自动射击   /   12 连破吸晶   /   6 级觉醒',920,997,g.touchUI?33:26,milk,true,'center',841);
    const controls=[['dash','冲刺','SPACE',1-max(0,p.cd)/(2.42/(1+.28*g.boost.boots)),ice],['emp','共鸣','E',g.fuel/100,sun]];
    controls.forEach(([act,name,key,val,h],i)=>{
       let x=1392+i*253,y=935,rdy=val>=1,hot=link(act,x,y,235,113);
       edge(x,y,235,113,hot?'#224358fc':'#07121cf5',rdy?h:'#50616b',rdy?2.5:1.4);
       if(rdy)aura(x+47,y+62,73,h,.16+.071*sin(g.t*5));
       emblem(i?'haste':'boots',x+48,y+52,71,rdy?h:muted);
-      tex(name,x+98,y+34,24,milk);num(rdy?key:i?floor(g.fuel)+'%':max(0,p.cd).toFixed(1)+'s',x+98,y+70,24,rdy?h:muted);
+      tex(name,x+98,y+34,g.touchUI?30:24,milk);num(rdy?(g.touchUI?'就绪':key):i?floor(g.fuel)+'%':max(0,p.cd).toFixed(1)+'s',x+98,y+70,24,rdy?h:muted);
       bar(x+15,y+98,200,5,val,h)
    });
+   navigation(g);
    if(g.stick&&Number.isFinite(g.stick.x)){let {x,y,dx,dy}=g.stick,u=min(1,67/(hypot(dx,dy)||1));disk(x,y,81,'#0a182c76',milk+'7c',2);disk(x+dx*u,y+dy*u,32,milk+'8c')}
  }
  function draft(g){
     rect(0,0,1920,1080,'#020d17ca');
     num('M O D U L E     L I N K    /    '+two(g.level),960,99,23,sun,'center');
     tex(g.major?'镇守者回路已解锁':'选择强化协议',960,180,59,milk,true,'center');
-    tex('选择一项加载至当前机体',960,248,24,muted,false,'center');
+    tex(g.level===6?'同步觉醒：'+mounts[g.id].name+'  ·  '+mounts[g.id].extra:g.level<6?'当前 '+g.level+' 级    /    6 级觉醒     '+mounts[g.id].name+' · '+mounts[g.id].extra:'选择一项加载至当前机体',960,248,24,g.level===6?sun:muted,false,'center');
     g.cards.forEach((card,i)=>{
         let xx=190+i*523,y=317+56*(1-ease((g.q-.05*i)/.284)),ch=card.h,x=xx,v=g.boost[card.key]+1;
         let hov=link('c'+i,xx,y,485,536);if(hov)y-=14;
-        let rank=card.needs?'进化协议':card.id>=15?'稀有协议':card.type+'协议';
+        let rank=card.needs?'进化协议':card.id>=26?'补给协议':card.id>=15?'稀有协议':card.type+'协议';
         edge(x,y,485,536,grad(x,y,x,y+470,hov?'#1f3948':'#142734','#07121afc'),hov?milk:ch+'af',hov?3:1.5,28);
         rect(x+34,y,159,4,ch);num('[ 0'+(i+1)+' ]',x+36,y+42,23,ch);
         tex(rank,x+452,y+42,22,ch,true,'right');
@@ -190,8 +208,12 @@
         emblem(card.icon,0,0,156,ch);restore();
         tex(card.name,x+242,y+298,39,milk,true,'center');tex(card.tag,x+242,y+365,25,ch,true,'center',431);
         ln(x+43,y+406,x+441,y+406,'#425865',1);
-        tex(card.desc,x+242,y+449,21,glow,false,'center',429);
-        num(card.cap===1?'UNIQUE   /   01':'LV. '+two(v)+'   /   '+two(card.cap),x+242,y+503,17,ch,'center')
+        tex(card.key==='shot'?['追加独立追踪的副弹。','附带一枚小型爆裂弹。','向侧面分出一束副棱光。'][g.id]:card.desc,x+242,y+449,21,glow,false,'center',429);
+        const evo=Object.values(roll).find(e=>e.needs===card.key);
+        let rankText=card.cap===1?'UNIQUE    /    01':'LV. '+two(v)+' / '+two(card.cap);
+        if(evo&&!g.boost[evo.key])rankText+='    ·    '+(v<2?'II 级可进化':v===2?'解锁候选':'已入卡池')+'  '+evo.name;
+        if(card.needs)rankText='进化来源    /    '+roll[card.needs].name;
+        num(rankText,x+242,y+503,20,ch,'center',424)
     });
     if(g.again>0)button('recast','重铸  × '+g.again,782,917,356,81,false,'R',25);
     else tex('重铸已用尽',960,970,22,muted,false,'center')
@@ -206,28 +228,35 @@
    num('PAUSED    /    '+time(g.t),150,143,22,ochre);tex('战术暂停',145,227,68);
    tex(regions[g.stage][0]+'    ·    '+blaz[g.id][0]+'    ·    等级 '+g.level,150,323,26,muted);
    button('resume','继续护航',149,411,518,92,true,'ESC',29);button('map','操作手册',149,529,518,82);button('settings','系统设置',149,636,518,82);button('abandon','撤离并结算',149,744,518,82);
+   button('inspect','查看战报',149,851,518,82);
    num('CURRENT LOADOUT',845,161,21,ochre);tex('当前构筑',840,224,45);
    let keys=Object.keys(g.boost).filter(k=>g.boost[k]>0);
    if(!keys.length)tex('回收敌方晶体后，可选择强化协议。',845,344,25,muted);
-   keys.forEach((k,i)=>{let x=844+floor(i/9)*334,y=322+(i%9)*72;emblem(roll[k].icon,x+23,y,51,roll[k].h);tex(roll[k].name+'  '+g.boost[k],x+68,y,23,glow)});
+   keys.forEach((k,i)=>{let x=823+floor(i/10)*332,y=316+(i%10)*65;emblem(roll[k].icon,x+23,y,51,roll[k].h);tex(roll[k].name+'  '+g.boost[k],x+65,y,23,glow,true,'left',242)});
  }
  function ended(g){
    let c=g.win?sun:coral;
-   let x=-46+23*sin(g.clock*.21);C.drawImage(A['hangar'+(g.win?0:g.stage)],x,-13,2016,1135);
+   let x=-46+23*sin(g.clock*.21);C.drawImage(A['hangar'+(g.win?0:min(2,g.stage))],x,-13,2016,1135);
    fade(0,0,1920,1080,'#050e1b','#07142044',true);
-   pic('pilot'+g.id,1475,693,1139,1302,-.03);dust(g.clock,g.stage);
+   pilotRig(g,g.id,1475,693,1302,0,-.03);dust(g.clock,g.stage);
    fade(0,682,1920,398,'#04111d00','#08131c');
    insignia(117,111,1.27,c);num('EXPEDITION   /   LOG '+two(g.meta.runs),216,126,22,c);
-   tex(g.win?'穿过极夜':'护航终止',109,318,116,milk,true,'left');
-   tex(g.win?'归航号已带着城市的火种，抵达黎明。':g.result+'  ·  '+regions[g.stage][0],119,439,31,c,false);
-   const items=[['护航时长',time(g.t)],['机械击破',g.kills],['镇守者',g.won+' / 3'],['余烬结算','+'+g.earn]];
+   tex(g.won===4?'极光归航':g.win?'穿过极夜':'护航终止',109,318,116,milk,true,'left');
+   tex(g.won===4?'闸门熄灭，车队从天穹的另一端驶回黎明。':g.win?'归航号已带着城市的火种，抵达黎明。':g.result+'  ·  '+regions[g.stage][0],119,439,31,c,false);
+   const items=[['护航时长',time(g.t)],['机械击破',g.kills],['镇守者',g.won+(g.stage===3?' / 4':' / 3')],['余烬结算','+'+g.earn]];
    items.forEach(([k,v],i)=>{let xx=119+i*219;rect(xx,571,181,3,'#9cb4c375');tex(k,xx,619,23,muted);num(v,xx,697,53,i===3?sun:milk)});
    if(g.newmarks?.length)tex('新勋章   /   '+g.newmarks.map(v=>v[0]).join('     '),117,787,26,ochre,true,'left',990);
-   button('start','再次启航',112,878,380,98,true,'ENTER',31);button('home','返回机库',515,878,292,98)
+   button('start','再次启航',112,878,380,98,true,'ENTER',31);button('home','返回机库',515,878,274,98);button('brief','护航战报',812,878,268,98);
+   if(!g.meta.daily)button('replay','同种子重试',1103,878,283,98);
+   num('SEED   /   '+g.seed+'       •       1.4.0',115,1022,18,glow);
  }
  function draw(g,opts={}){
     game=g;g.buttons=[];C.lineCap='butt';C.lineJoin='miter';C.globalAlpha=1;
     if(g.mode==='home')home();
+    else if(g.mode==='station')station(g);
+    else if(g.mode==='report')report(g);
+    else if(g.mode==='junction')junction(g);
+    else if(g.mode==='restore')restoreCard(g);
     else if(g.mode==='help')help();
     else if(g.mode==='log')records();
     else if(g.mode==='lab'){g.back='home';workshop()}
@@ -239,11 +268,10 @@
        if(g.mode!=='play')g.buttons=[]; if(g.mode==='draft')draft(g);
        else if(g.mode==='pause'||g.mode==='confirm')paused(g)
     }
-    if(g.msgEnd>g.clock){edge(563,929,795,73,'#09192df9',ochre);tex(g.msg,960,965,24,sun,true,'center')}
+    if(g.msgEnd>g.clock){let y=g.mode==='home'?596:g.mode==='settings'||g.mode==='restore'?193:956;edge(555,y-36,810,73,'#09192df9',ochre);tex(g.msg,960,y,24,sun,true,'center',778)}
  }
  return {draw,march,status,tex,num,emblem,insignia,title,grad,aura,edge,ln,pic,path,rect,dust,disk,fade,save,restore}
 }
-return {Game,View,perks,roll,lab,blaz,regions,randgen,time};
+return {Game,View,perks,roll,lab,blaz,regions,randgen,time,valid};
 })();
 if(typeof module!=='undefined')module.exports=ASH;
-

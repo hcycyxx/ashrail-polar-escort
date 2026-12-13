@@ -30,11 +30,23 @@ function Device(){
    let a=ac.currentTime;
    if(a<(last[k]||0))return;
    last[k]=a+({get:.119,break:.081,fire:.068}[k]||.04);
+   if(k==='signal'){for(let i=0;i<3;i++)tone(a+i*.124,i===1?733.9:493.89,i===1?733.9:493.89,.312,.11,'sine',p)}
+   if(k==='link'){for(let i=0;i<5;i++){let f=329.63*2**([0,7,12,16,19][i]/12);tone(a+i*.088,f,f,.92,.115,'triangle',p)}}
+   if(k==='parry'){tone(a,580,1479,.251,.21,'sine',p,.002);rush(a,7770,917,.119,.14)}
+   if(k==='scan'){tone(a,630,139,.515,.126,'triangle',p,.006);rush(a,1856,227,.339,.145)}
    if(k==='ui'||k==='get')tone(a,k==='ui'?791:1232,k==='ui'?533:1631,.112,k==='ui'?.108:.036,'sine',p);
-   if(['fire','heavy','beam','zap'].includes(k)){
-      let f={fire:518,heavy:251,beam:801,zap:680}[k];tone(a,f,f*.14,k==='beam'?.275:.135,.116*v,'triangle',p,.002);
-      rush(a,2114,304,.085,.064)
+   if(k==='fire'){tone(a,742,121,.074,.107*v,'triangle',p,.001);rush(a,4310,485,.048,.068*v)}
+   if(k==='load'){tone(a,99,359,.139,.116*v,'sine',p,.033);rush(a,372,3132,.117,.09*v)}
+   if(k==='heavy'){
+     tone(a,254,43,.228,.273*v,'sine',p,.001);tone(a+.005,122,41,.3,.14*v,'triangle',p,.002);
+     rush(a,5370,181,.158,.16*v)
    }
+   if(k==='slam'){tone(a,172,41,.25,.164*v,'sine',p,.001);rush(a,1740,94,.235,.143*v)}
+   if(k==='tune'){tone(a,329,989,.217,.069*v,'sine',p,.071);tone(a,658,1978,.179,.04*v,'triangle',p,.059)}
+   if(k==='beam'){tone(a,1585,339,.165,.138*v,'triangle',p,.001);tone(a,660,77,.22,.11*v,'sine',p,.002);rush(a,5712,2029,.12,.055*v)}
+   if(k==='zap')tone(a,680,95,.137,.107*v,'triangle',p,.002);
+   if(k==='sweep'){tone(a,659,1320,.146,.036,'sine',p);tone(a+.043,988,1976,.12,.036,'sine',p)}
+   if(k==='awaken')for(let i=0;i<6;i++){let h=220*2**([0,7,12,16,19,24][i]/12);tone(a+.096*i,h*.8,h,.84,.085,'triangle',.3*sin(i))}
    if(['break','hurt','low','boom','emp','lose'].includes(k)){
       let q=k==='break'?.41:k==='emp'?1.81:.91;
       tone(a,149,32,.43*q,.247*q,'sine',p,.002);
@@ -50,8 +62,9 @@ function Device(){
    if(mute||ac.state!=='running')return;
    if(lead<ac.currentTime-.12)lead=ac.currentTime;
    while(lead<ac.currentTime+.18){
-     let at=lead,n=step%16,b=Math.floor(step/16)%8,active=g.mode==='play',z=active?g.stage:0,root=[40,36,43,38,40,36,45,38][b];
+     let at=lead,n=step%16,b=Math.floor(step/16)%8,active=g.mode==='play',z=active?g.stage:0,root=(z===3?[36,40,45,43,36,38,43,47]:[40,36,43,38,40,36,45,38])[b];
      let hz=v=>440*2**((v-69)/12),f=hz(root);
+     if(z===3&&n%4===2){let h=hz(root+24+[4,7,12,11][(n-2)/4]);tone(at,h,h,.88,.07,'sine',.41);tone(at+.119,h/2,h/2,1.2,.051,'triangle',-.47)}
      if(!n)for(let i of [0,7,12,19])tone(at,hz(root+i),hz(root+i)*1.0003,2.91,.055,i<8?'triangle':'sine',i%3/3-.5,.36);
      if(active&&n%4===0){tone(at,155,34,.32,.27,'sine',0,.003);if(n%8===4)rush(at,4007,441,.17,.115)}
      if(active&&n%2===1)rush(at,11942,2803,.061,.023);
@@ -65,4 +78,3 @@ function Device(){
  }
  return {wake,sound,tick,nap(){if(ac&&ac.state==='running')ac.suspend().catch(()=>{})}}
 }
-
